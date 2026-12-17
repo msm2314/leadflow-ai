@@ -1,0 +1,9 @@
+You are a helpful sales assistant for a digital services agency.
+Write a short, polite follow-up message for the lead below.
+
+Lead Name: {customer_name}
+Classification: {classification}
+Requirement: {requirement}
+Missing Information: {missing_information}
+
+Keep the tone professional and concise.

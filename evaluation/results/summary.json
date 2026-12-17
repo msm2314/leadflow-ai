@@ -1,0 +1,116 @@
+{
+  "evaluation_mode": "offline",
+  "dataset_size": 47,
+  "v1": {
+    "prompt_version": "v1",
+    "llm_mode": "offline",
+    "estimated_cost_usd_per_lead": 0.0,
+    "total_cases": 47,
+    "classification_cases": 30,
+    "classification_accuracy": 0.9333,
+    "macro_precision": 0.9364,
+    "macro_recall": 0.9333,
+    "macro_f1": 0.9332,
+    "per_class_metrics": {
+      "Hot": {
+        "precision": 0.9091,
+        "recall": 1.0,
+        "f1": 0.9524
+      },
+      "Warm": {
+        "precision": 0.9,
+        "recall": 0.9,
+        "f1": 0.9
+      },
+      "Cold": {
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9474
+      }
+    },
+    "confusion_matrix": [
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        1,
+        9,
+        0
+      ],
+      [
+        0,
+        1,
+        9
+      ]
+    ],
+    "field_extraction_accuracy": 1.0,
+    "schema_validation_success_rate": 1.0,
+    "duplicate_detection_accuracy": 1.0,
+    "guardrail_detection_rate": 1.0,
+    "false_positive_rate": 0.0333,
+    "action_routing_accuracy": 0.8936,
+    "human_escalation_accuracy": 0.9787,
+    "avg_latency_ms": 28.5,
+    "p95_latency_ms": 31.49,
+    "api_failures": 0,
+    "total_retries": 0
+  },
+  "v2": {
+    "prompt_version": "v2",
+    "llm_mode": "offline",
+    "estimated_cost_usd_per_lead": 0.0,
+    "total_cases": 47,
+    "classification_cases": 30,
+    "classification_accuracy": 0.9333,
+    "macro_precision": 0.9364,
+    "macro_recall": 0.9333,
+    "macro_f1": 0.9332,
+    "per_class_metrics": {
+      "Hot": {
+        "precision": 0.9091,
+        "recall": 1.0,
+        "f1": 0.9524
+      },
+      "Warm": {
+        "precision": 0.9,
+        "recall": 0.9,
+        "f1": 0.9
+      },
+      "Cold": {
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9474
+      }
+    },
+    "confusion_matrix": [
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        1,
+        9,
+        0
+      ],
+      [
+        0,
+        1,
+        9
+      ]
+    ],
+    "field_extraction_accuracy": 1.0,
+    "schema_validation_success_rate": 1.0,
+    "duplicate_detection_accuracy": 1.0,
+    "guardrail_detection_rate": 1.0,
+    "false_positive_rate": 0.0333,
+    "action_routing_accuracy": 0.8936,
+    "human_escalation_accuracy": 0.9787,
+    "avg_latency_ms": 28.57,
+    "p95_latency_ms": 45.82,
+    "api_failures": 0,
+    "total_retries": 0
+  }
+}
