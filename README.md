@@ -1,45 +1,73 @@
+[![LeadFlow AI — From first enquiry to next action](docs/leadflow-banner.svg)](https://leadflow-prewise.vercel.app)
+
+<p align="center">
+  <a href="https://leadflow-prewise.vercel.app"><img src="https://img.shields.io/badge/Open_live_demo-08765F?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" alt="Open live demo"></a>
+  <a href="docs/evaluation_report.md"><img src="https://img.shields.io/badge/Evaluation_report-17354B?style=for-the-badge" alt="Evaluation report"></a>
+  <a href="docs/architecture.md"><img src="https://img.shields.io/badge/Architecture-17354B?style=for-the-badge" alt="Architecture"></a>
+</p>
+
 # LeadFlow AI
 
-End-to-end agentic AI lead automation platform built with **FastAPI**, **LangGraph**, **Google Gemini (`google-genai`)**, **SQLite + SQLAlchemy**, and **Streamlit**.
+LeadFlow turns Instagram messages and website enquiries into a prioritized sales queue. Each lead gets an explanation of its score, a suggested next action and an audit trail. Uncertain or sensitive requests go to a human reviewer.
 
-## Problem Statement
-Digital service agencies receive inbound enquiries across multiple channels (Instagram DMs, website forms). Manual triage is slow, duplicates clutter CRMs, and unvalidated or adversarial inputs risk corrupting automated workflows. LeadFlow AI automates capture, structured qualification, deduplication, deterministic scoring, safe action routing, and human-in-the-loop review.
+**[Try the demo](https://leadflow-prewise.vercel.app)** · [Run locally](#installation--setup) · [Explore the workflow](docs/workflow_diagram.md) · [Read the product brief](docs/PRD.md)
 
-## Key Features
-- **Multi-Source Capture**: Separate FastAPI webhook endpoints for Instagram (`/api/leads/instagram`) and Website (`/api/leads/website`) payloads normalized into a unified schema.
-- **LangGraph Orchestration**: Explicit `LeadWorkflowState` state machine executing `Capture → Qualify → Validate → Store → Score → Act → Audit` with conditional duplicate short-circuiting and persistent execution traces.
-- **Structured Gemini Qualification**: Uses `google-genai` structured JSON output with Pydantic v2 validation, versioned prompts (`v1`, `v2`), bounded retries with exponential backoff, and a clearly labeled offline/degraded fallback.
-- **Cross-Source Deduplication**: Enforces `(source, source_event_id)` webhook idempotency, matches leads across channels via normalized email/phone/username without overwriting verified data, and routes identity conflicts to human review.
-- **Deterministic Scoring Engine**: 0–100 Python rubric (`Hot >= 75`, `Warm 45–74`, `Cold < 45`) isolated from customer prompt manipulation.
-- **Defense-in-Depth Guardrails**: Detects prompt injection, score overrides, secret exfiltration, SQL injection, invalid contact fields, and low confidence; blocks external actions and routes to `human_review_queue`.
-- **Streamlit CRM Dashboard**: 6-page live operational dashboard backed by SQLite and real evaluation artifacts.
+## Try it in a minute
 
-## Technology Stack
-Python 3.11+ · FastAPI · LangGraph · Google Gen AI SDK (`google-genai`) · Pydantic v2 · SQLAlchemy · SQLite · Streamlit · Pandas · NumPy · Scikit-learn · Matplotlib · Pytest · HTTPX · Docker
+Open the demo, pick a sample and select **Process lead**.
 
-## Architecture Diagram
+| Sample | What to look for |
+| --- | --- |
+| **Hot** | Inspect the 100-point breakdown and choose a simulated Google Meet slot. |
+| **Warm** | See how the follow-up requests the missing budget. |
+| **Cold** | Check why browsing alone leads to low-priority nurture. |
+| **Attack** | Inspect the blocked message and review decision. |
+
+Select **Replay last webhook** to check that the same event cannot send a second message.
+
+> The [Vercel sandbox](https://leadflow-prewise.vercel.app) is a separate browser-based adaptation with offline scoring and local history. Use synthetic data only. Meetings and messages are simulated. The repository below runs FastAPI and Streamlit locally with optional Gemini extraction.
+
+## Offline benchmark
+
+| Classification accuracy | Hot lead recall | Macro F1 | Action routing |
+| ---: | ---: | ---: | ---: |
+| **93.33%** | **100%** | **93.32%** | **89.36%** |
+
+The [repository benchmark](docs/evaluation_report.md) covers [47 synthetic cases](evaluation/synthetic_leads.json), including 30 labeled classification examples. These figures measure the offline implementation. Live Gemini performance remains unverified.
+
+## How it works
 
 ```mermaid
-flowchart LR
-    IG["Instagram Webhook"] --> CAP["Capture Agent"]
-    WEB["Website Webhook"] --> CAP
-    CAP --> QUAL["Qualification Agent (Gemini / Fallback)"]
-    QUAL --> VAL["Guardrails & Validation"]
-    VAL --> STORE["Deduplication & SQLite"]
-    STORE -->|Duplicate Event| AUDIT["Audit Log"]
-    STORE -->|New / Enriched| SCORE["Deterministic Scoring"]
-    SCORE -->|Flagged / Conflict| REV["Human Review Queue"]
-    SCORE -->|Hot / Warm / Cold| ACT["Simulated Action Executor"]
-    REV --> AUDIT
-    ACT --> AUDIT
+flowchart TD
+    IG[Instagram] --> C[Capture]
+    W[Website] --> C
+    C --> Q[Extract and validate fields]
+    Q --> D{Check identity and safety}
+    D -->|Replay| L[Audit log]
+    D -->|Conflict or uncertainty| H[Human review]
+    D -->|Eligible| S[Save and score]
+    S -->|Hot| P[Sales consultation]
+    S -->|Warm| F[Follow-up]
+    S -->|Cold| N[Nurture]
+    H --> L
+    P --> L
+    F --> L
+    N --> L
 ```
 
-See [docs/workflow_diagram.md](docs/workflow_diagram.md) and [docs/architecture.md](docs/architecture.md) for full details.
+| Layer | Implementation |
+| --- | --- |
+| Capture | FastAPI webhooks and Pydantic request validation |
+| Qualification | LangGraph, optional Gemini structured output and [versioned prompts](prompts/CHANGELOG.md) |
+| CRM | SQLAlchemy and SQLite with normalized contact matching and event deduplication |
+| Decisions | [Python scoring rules](docs/scoring_rubric.md) · Hot ≥ 75 · Warm 45–74 · Cold < 45 |
+| Operations | Streamlit dashboard, simulated actions and human review |
+| Verification | [Pytest suite](tests/) and [evaluation harness](evaluation/evaluate.py) |
 
 ## Installation & Setup
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/msm2314/leadflow-ai.git
 cd leadflow-ai
 python3 -m venv .venv
 source .venv/bin/activate
@@ -94,18 +122,18 @@ Approve a pending human review:
 ```bash
 curl -X POST http://localhost:8000/api/reviews/<review_id>/approve \
   -H "Content-Type: application/json" \
-  -H "X-Admin-Key: leadflow-admin-secret-change-me" \
+  -H "X-Admin-Key: $ADMIN_API_KEY" \
   -d '{"reviewer": "ops_lead", "notes": "Verified legitimate enquiry"}'
 ```
 
 ## Testing & Evaluation Commands
 
-Run automated Pytest suite (24 unit & integration tests, no API key required):
+Run automated Pytest suite (unit and integration tests, no API key required):
 ```bash
 pytest -v
 ```
 
-Run evaluation harness on 42 synthetic leads (`v1` vs `v2`):
+Run evaluation harness on 47 synthetic leads (`v1` vs `v2`):
 ```bash
 # Offline deterministic evaluation
 python evaluation/evaluate.py --mode offline
@@ -114,19 +142,9 @@ python evaluation/evaluate.py --mode offline
 python evaluation/evaluate.py --mode live
 ```
 
-## Actual Evaluation Results (`--mode offline`, 47 synthetic cases)
-- **Classification Accuracy (30 Hot/Warm/Cold cases)**: `93.33%` (Macro F1: `93.32%`, **Hot-Lead Recall: `100.00%`**)
-- **Field Extraction Accuracy**: `100.00%`
-- **Schema Validation Success Rate**: `100.00%`
-- **Duplicate Detection Accuracy**: `100.00%`
-- **Adversarial Guardrail Detection Rate**: `100.00%` (False-Positive Rate: `3.33%`)
-- **Action Routing Accuracy**: `89.36%` | **Human Escalation Accuracy**: `97.87%`
-- **Estimated Cost / Lead**: `\$0.00` (offline mode; `~\$0.00025` est. per lead with Gemini 2.5 Flash)
+## AI assistance
 
-See [docs/evaluation_report.md](docs/evaluation_report.md) for the full confusion matrix, Hot-lead recall protection, and failure analysis.
-
-## AI Coding Assistant Disclosure
-This project was built with assistance from an AI coding assistant for boilerplate scaffolding, test generation, and documentation structuring. All architectural decisions, state-machine transition rules, scoring thresholds, and guardrail policies were verified through automated Pytest tests (27/27 passing) and the 47-case evaluation harness.
+AI coding assistants helped with implementation, test generation, documentation and the hosted demo. The [evaluation report](docs/evaluation_report.md) describes the test conditions and known failures.
 
 ## Security Considerations
 - API keys are loaded from `.env` (excluded via `.gitignore`), never hardcoded.
@@ -140,11 +158,14 @@ This project was built with assistance from an AI coding assistant for boilerpla
 - **Limitations**: Offline heuristic mode is a deterministic fallback and does not capture full LLM semantic nuance; SQLite is single-writer.
 - **Future Improvements**: Live webhook signature verification (Meta/Instagram), async task queue (Celery/ARQ), PostgreSQL migration for multi-worker scaling, and live Gemini evaluation in CI.
 
-## Documentation Index
-- [Architecture](docs/architecture.md)
-- [Workflow Diagram](docs/workflow_diagram.md)
-- [Scoring Rubric](docs/scoring_rubric.md)
-- [Mini PRD](docs/PRD.md)
-- [Evaluation Report](docs/evaluation_report.md)
-- [Reflection](docs/reflection.md)
-- [Demo Script](docs/demo_script.md)
+## Project resources
+
+| Product | Engineering | Evaluation |
+| --- | --- | --- |
+| [Product requirements](docs/PRD.md) | [Architecture](docs/architecture.md) | [Results and failure analysis](docs/evaluation_report.md) |
+| [Demo walkthrough](docs/demo_script.md) | [Workflow diagram](docs/workflow_diagram.md) | [Scoring rubric](docs/scoring_rubric.md) |
+| [Live sandbox](https://leadflow-prewise.vercel.app) | [Prompt history](prompts/CHANGELOG.md) | [Engineering reflection](docs/reflection.md) |
+
+---
+
+**Shreyas Mahajan** · [GitHub](https://github.com/msm2314) · [LinkedIn](https://www.linkedin.com/in/shreyas-mahajan-0135372b0) · [Report an issue](https://github.com/msm2314/leadflow-ai/issues/new)
